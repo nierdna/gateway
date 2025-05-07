@@ -114,10 +114,12 @@ async function formatSwapQuote(
   quoteToken: string,
   amount: number,
   side: 'BUY' | 'SELL',
-  slippagePct?: number
+  slippagePct?: number,
 ): Promise<GetSwapQuoteResponseType> {
-  logger.info(`formatSwapQuote: poolAddress=${poolAddress}, baseToken=${baseToken}, quoteToken=${quoteToken}, amount=${amount}, side=${side}`);
-  
+  logger.info(
+    `formatSwapQuote: poolAddress=${poolAddress}, baseToken=${baseToken}, quoteToken=${quoteToken}, amount=${amount}, side=${side}`,
+  );
+
   const uniswap = await Uniswap.getInstance(chain, network);
   const ethereum = await Ethereum.getInstance(network);
 
@@ -126,11 +128,17 @@ async function formatSwapQuote(
   const quoteTokenObj = uniswap.getTokenBySymbol(quoteToken);
 
   if (!baseTokenObj || !quoteTokenObj) {
-    throw new Error(`Token not found: ${!baseTokenObj ? baseToken : quoteToken}`);
+    throw new Error(
+      `Token not found: ${!baseTokenObj ? baseToken : quoteToken}`,
+    );
   }
-  
-  logger.info(`Base token: ${baseTokenObj.symbol}, address=${baseTokenObj.address}, decimals=${baseTokenObj.decimals}`);
-  logger.info(`Quote token: ${quoteTokenObj.symbol}, address=${quoteTokenObj.address}, decimals=${quoteTokenObj.decimals}`);
+
+  logger.info(
+    `Base token: ${baseTokenObj.symbol}, address=${baseTokenObj.address}, decimals=${baseTokenObj.decimals}`,
+  );
+  logger.info(
+    `Quote token: ${quoteTokenObj.symbol}, address=${quoteTokenObj.address}, decimals=${quoteTokenObj.decimals}`,
+  );
 
   // Get the quote
   const quote = await quoteAmmSwap(
@@ -140,31 +148,38 @@ async function formatSwapQuote(
     quoteTokenObj,
     amount,
     side,
-    slippagePct
+    slippagePct,
   );
-  
-  logger.info(`Quote result: estimatedAmountIn=${quote.estimatedAmountIn}, estimatedAmountOut=${quote.estimatedAmountOut}`);
+
+  logger.info(
+    `Quote result: estimatedAmountIn=${quote.estimatedAmountIn}, estimatedAmountOut=${quote.estimatedAmountOut}`,
+  );
 
   // Calculate balance changes based on which tokens are being swapped
-  const baseTokenBalanceChange = side === 'BUY' ? quote.estimatedAmountOut : -quote.estimatedAmountIn;
-  const quoteTokenBalanceChange = side === 'BUY' ? -quote.estimatedAmountIn : quote.estimatedAmountOut;
-  
-  logger.info(`Balance changes: baseTokenBalanceChange=${baseTokenBalanceChange}, quoteTokenBalanceChange=${quoteTokenBalanceChange}`);
+  const baseTokenBalanceChange =
+    side === 'BUY' ? quote.estimatedAmountOut : -quote.estimatedAmountIn;
+  const quoteTokenBalanceChange =
+    side === 'BUY' ? -quote.estimatedAmountIn : quote.estimatedAmountOut;
+
+  logger.info(
+    `Balance changes: baseTokenBalanceChange=${baseTokenBalanceChange}, quoteTokenBalanceChange=${quoteTokenBalanceChange}`,
+  );
 
   // Get gas estimate
+  console.log('quote', quote);
   const estimatedGasValue = quote.trade.swaps[0].route.path.length * 150000; // Approximate gas per swap
   const gasPrice = await ethereum.provider.getGasPrice();
-  
+
   // Convert estimatedGas to BigNumber for multiplication
   const estimatedGasBN = BigNumber.from(estimatedGasValue.toString());
-  
+
   // Calculate gas cost
   const gasCostRaw = gasPrice.mul(estimatedGasBN);
   const gasCost = formatTokenAmount(gasCostRaw.toString(), 18); // ETH has 18 decimals
 
   // Calculate price
   const price = quote.estimatedAmountOut / quote.estimatedAmountIn;
-  
+
   // Format gas price as Gwei
   const gasPriceGwei = formatTokenAmount(gasPrice.toString(), 9); // Convert to Gwei
 
@@ -179,7 +194,7 @@ async function formatSwapQuote(
     price,
     gasPrice: Number(gasPriceGwei), // Convert to number
     gasLimit: estimatedGasValue, // Already a number
-    gasCost
+    gasCost,
   };
 }
 
@@ -193,7 +208,7 @@ export const quoteSwapRoute: FastifyPluginAsync = async (fastify) => {
       schema: {
         description: 'Get swap quote for Uniswap V2 AMM',
         tags: ['uniswap/amm'],
-        querystring:{ 
+        querystring: {
           ...GetSwapQuoteRequest,
           properties: {
             ...GetSwapQuoteRequest.properties,
@@ -203,33 +218,45 @@ export const quoteSwapRoute: FastifyPluginAsync = async (fastify) => {
             quoteToken: { type: 'string', examples: ['USDC'] },
             amount: { type: 'number', examples: [0.01] },
             side: { type: 'string', enum: ['BUY', 'SELL'], examples: ['SELL'] },
-            slippagePct: { type: 'number', examples: [1] }
-          }
+            slippagePct: { type: 'number', examples: [1] },
+          },
         },
         response: {
           200: {
             properties: {
               ...GetSwapQuoteResponse.properties,
-            }
-          }
+            },
+          },
         },
-      }
+      },
     },
     async (request) => {
       try {
-        const { network, poolAddress: requestedPoolAddress, baseToken, quoteToken, amount, side, slippagePct } = request.query;
+        const {
+          network,
+          poolAddress: requestedPoolAddress,
+          baseToken,
+          quoteToken,
+          amount,
+          side,
+          slippagePct,
+        } = request.query;
         const networkToUse = network || 'base';
         const chain = 'ethereum'; // Default to ethereum
 
         const uniswap = await Uniswap.getInstance(chain, networkToUse);
         let poolAddress = requestedPoolAddress;
-        
+
         if (!poolAddress) {
-          poolAddress = await uniswap.findDefaultPool(baseToken, quoteToken, 'amm');
-          
+          poolAddress = await uniswap.findDefaultPool(
+            baseToken,
+            quoteToken,
+            'amm',
+          );
+
           if (!poolAddress) {
             throw fastify.httpErrors.notFound(
-              `No AMM pool found for pair ${baseToken}-${quoteToken}`
+              `No AMM pool found for pair ${baseToken}-${quoteToken}`,
             );
           }
         }
@@ -243,7 +270,7 @@ export const quoteSwapRoute: FastifyPluginAsync = async (fastify) => {
           quoteToken,
           amount,
           side as 'BUY' | 'SELL',
-          slippagePct
+          slippagePct,
         );
       } catch (e) {
         logger.error(e);
@@ -252,7 +279,7 @@ export const quoteSwapRoute: FastifyPluginAsync = async (fastify) => {
         }
         throw fastify.httpErrors.internalServerError('Internal server error');
       }
-    }
+    },
   );
 };
 

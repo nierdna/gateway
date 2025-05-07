@@ -281,6 +281,7 @@ export class Uniswap {
         
         // If still not found, try to get it from the factory
         if (!pairAddress) {
+          console.log('get pair address 2', this.v2Factory);
           pairAddress = await this.v2Factory.getPair(
             tokenAObj.address,
             tokenBObj.address
@@ -451,11 +452,15 @@ export class Uniswap {
       // If not found, try to get it from the factory
       if (poolType === 'amm') {
         // V2 pool
+        console.log('get pair address');
+        console.log('baseTokenObj.address', baseTokenObj.address);
+        console.log('quoteTokenObj.address', quoteTokenObj.address);
+        console.log('v2Factory', this.v2Factory.address);
         const pairAddress = await this.v2Factory.getPair(
           baseTokenObj.address,
-          quoteTokenObj.address
+          quoteTokenObj.address,
         );
-        
+        console.log('pairAddress', pairAddress);
         if (pairAddress && pairAddress !== constants.AddressZero) {
           return pairAddress;
         }

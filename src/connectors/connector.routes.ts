@@ -61,9 +61,16 @@ export const connectorsRoutes: FastifyPluginAsync = async (fastify) => {
           trading_types: ['clmm', 'swap'],
           available_networks: RaydiumConfig.config.availableNetworks,
         },
+        {
+          name: 'uniswap',
+          trading_types: ['swap'],
+          available_networks: UniswapConfig.config.availableNetworks,
+        },
       ];
 
-      logger.info('Available connectors: ' + connectors.map(c => c.name).join(', '));
+      logger.info(
+        'Available connectors: 123 ' + connectors.map((c) => c.name).join(', '),
+      );
 
       return { connectors };
     }
