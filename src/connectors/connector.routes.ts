@@ -26,6 +26,8 @@ const ConnectorsResponseSchema = Type.Object({
 type ConnectorsResponse = Static<typeof ConnectorsResponseSchema>;
 
 export const connectorsRoutes: FastifyPluginAsync = async (fastify) => {
+
+  // List available connectors
   fastify.get<{ Reply: ConnectorsResponse }>(
     '/',
     {
