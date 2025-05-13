@@ -20,8 +20,11 @@ import {
   Trade as V2Trade
 } from '@uniswap/v2-sdk';
 import { formatTokenAmount } from '../uniswap.utils';
-import { BigNumber, Wallet, utils } from 'ethers';
+import { BigNumber, Wallet, ethers, utils } from 'ethers';
 import { Contract } from '@ethersproject/contracts';
+
+// Define MAX_UINT256 constant for unlimited approvals
+const MAX_UINT256 = ethers.constants.MaxUint256;
 
 // Define V2 Router ABI
 const IUniswapV2Router02ABI = {
@@ -210,7 +213,7 @@ export const executeSwapRoute: FastifyPluginAsync = async (fastify) => {
         // Convert amount to token units with decimals
         const inputAmount = CurrencyAmount.fromRawAmount(
           inputToken,
-          Math.floor(amount * Math.pow(10, inputToken.decimals)).toString()
+          ethers.utils.parseUnits(amount.toFixed(inputToken.decimals), inputToken.decimals).toString()
         );
 
         // Create a route for the trade
@@ -351,7 +354,7 @@ export const executeSwapRoute: FastifyPluginAsync = async (fastify) => {
               // Wait for the approval transaction to be mined
               const approvalTx = await tokenContract.approve(
                 routerAddress, 
-                amountNeeded,
+                MAX_UINT256, // Use maximum approval amount instead of exact amount
                 {
                   ...txOptions,
                   // Use slightly higher gas price for approval to prevent replacement
@@ -428,7 +431,7 @@ export const executeSwapRoute: FastifyPluginAsync = async (fastify) => {
               // Wait for the approval transaction to be mined
               const approvalTx = await tokenContract.approve(
                 routerAddress, 
-                amountNeeded,
+                MAX_UINT256, // Use maximum approval amount instead of exact amount
                 {
                   ...txOptions,
                   // Use slightly higher gas price for approval to prevent replacement
@@ -531,7 +534,7 @@ export const executeSwapRoute: FastifyPluginAsync = async (fastify) => {
               // Wait for the approval transaction to be mined
               const approvalTx = await tokenContract.approve(
                 routerAddress, 
-                amountInMax,
+                MAX_UINT256, // Use maximum approval amount instead of exact amount
                 {
                   ...txOptions,
                   // Use slightly higher gas price for approval to prevent replacement
@@ -583,7 +586,7 @@ export const executeSwapRoute: FastifyPluginAsync = async (fastify) => {
               ],
               wallet
             );
-            await tokenContract.approve(routerAddress, amountInMax);
+            await tokenContract.approve(routerAddress, MAX_UINT256); // Use maximum approval amount
             
             tx = await router.swapTokensForExactTokens(
               amountOut,

@@ -54,7 +54,7 @@ const IUniswapV2Router02ABI = {
     }
   ]
 };
-import { BigNumber } from 'ethers';
+import { BigNumber, ethers } from 'ethers';
 import { Percent } from '@uniswap/sdk-core';
 
 export const addLiquidityRoute: FastifyPluginAsync = async (fastify) => {
@@ -157,10 +157,10 @@ export const addLiquidityRoute: FastifyPluginAsync = async (fastify) => {
         const baseTokenAmountRaw = BigNumber.from(
           Math.floor(baseTokenAmount * Math.pow(10, baseTokenObj.decimals)).toString()
         );
+
+        console.log('baseTokenAmountRaw', quoteTokenAmount * Math.pow(10, quoteTokenObj.decimals));
         
-        const quoteTokenAmountRaw = BigNumber.from(
-          Math.floor(quoteTokenAmount * Math.pow(10, quoteTokenObj.decimals)).toString()
-        );
+        const quoteTokenAmountRaw = ethers.utils.parseUnits(quoteTokenAmount.toString(), quoteTokenObj.decimals);
 
         // Calculate slippage-adjusted amounts
         const slippageTolerance = slippagePct 
@@ -203,9 +203,14 @@ export const addLiquidityRoute: FastifyPluginAsync = async (fastify) => {
             ],
             wallet
           );
-          await tokenContract.approve(routerAddress, quoteTokenAmountRaw);
+          console.log('⌛️ start approve');
+          const txApprove = await tokenContract.approve(routerAddress, quoteTokenAmountRaw);
+          console.log('✅ approve done');
+          await txApprove.wait();
+          console.log('✅ approve wait done');
           
           // Add liquidity ETH + Token
+          console.log('⌛️ start add liquidity');
           tx = await router.addLiquidityETH(
             quoteTokenObj.address,
             quoteTokenAmountRaw,
@@ -218,6 +223,7 @@ export const addLiquidityRoute: FastifyPluginAsync = async (fastify) => {
               gasLimit: 300000
             }
           );
+          console.log('✅ add liquidity done');
         } else if (quoteTokenObj.symbol === 'WETH') {
           // First, approve router to spend tokens
           const tokenContract = new Contract(
@@ -238,7 +244,9 @@ export const addLiquidityRoute: FastifyPluginAsync = async (fastify) => {
             ],
             wallet
           );
+          console.log('⌛️ start approve');
           await tokenContract.approve(routerAddress, baseTokenAmountRaw);
+          console.log('✅ approve done');
           
           // Add liquidity Token + ETH
           tx = await router.addLiquidityETH(

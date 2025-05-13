@@ -64,6 +64,10 @@ export const PollResponseSchema = Type.Object({
     Type.Record(Type.String(), Type.Any()),
     Type.Null()
   ]),
+  txReceipt: Type.Optional(Type.Union([
+    Type.Record(Type.String(), Type.Any()),
+    Type.Null()
+  ])),
   fee: Type.Union([Type.Number(), Type.Null()]),
   error: Type.Optional(Type.String())
 }, { $id: 'PollResponse' });

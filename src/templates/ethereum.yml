@@ -28,7 +28,7 @@ networks:
     gasPriceRefreshInterval: 60
   base:
     chainID: 8453
-    nodeURL: https://mainnet.base.org
+    nodeURL: https://radial-cold-vineyard.base-mainnet.quiknode.pro/29590a4143d60614a7cd0a9f3b5e39179430373e
     tokenListType: FILE
     tokenListSource: /home/gateway/conf/lists/base.json
     nativeCurrencySymbol: ETH

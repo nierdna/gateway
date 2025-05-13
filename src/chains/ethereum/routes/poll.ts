@@ -106,6 +106,7 @@ export async function pollEthereumTransaction(
         // tx has been processed
         txBlock = txReceipt.blockNumber;
         txStatus = typeof txReceipt.status === 'number' ? 1 : -1;
+        txReceipt.gasUsed = txReceipt.gasUsed.toString();
 
         // decode logs
         if (connector) {
@@ -135,8 +136,9 @@ export async function pollEthereumTransaction(
       txBlock,
       txStatus,
       txData: toEthereumTransactionResponse(txData),
+      txReceipt,
       fee: null, // Optional field
-    };
+    } as any;
   } catch (error) {
     if (error.statusCode) {
       throw error; // Re-throw if it's already a Fastify error
